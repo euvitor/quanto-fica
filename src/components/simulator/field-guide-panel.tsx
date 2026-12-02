@@ -174,7 +174,7 @@ export function FieldGuidePanel({
   return (
     <div
       className={cn(
-        "min-h-[260px] overflow-hidden rounded-2xl border border-economy/20 bg-accent/40 transition-colors",
+        "min-h-[260px] overflow-hidden rounded-2xl border border-economy/20 bg-accent/55 transition-colors dark:bg-accent/40",
         heightClassName,
       )}
     >
@@ -191,15 +191,15 @@ export function FieldGuidePanel({
           </p>
         </div>
 
-        <div className="mt-5 space-y-2.5 border-t border-border/60 pt-4 text-xs">
-          <div className="rounded-xl bg-background/80 p-3">
+        <div className="mt-5 space-y-2.5 border-t border-economy/15 pt-4 text-xs dark:border-border/60">
+          <div className="rounded-xl border border-economy/15 bg-card p-3 shadow-xs dark:border-white/10 dark:bg-background/70">
             <p className="font-semibold text-foreground">Referência de mercado</p>
             <p className="mt-1 leading-relaxed text-muted-foreground">
               {guide.reference}
             </p>
           </div>
 
-          <div className="flex items-start gap-2.5 rounded-xl bg-background/80 p-3">
+          <div className="flex items-start gap-2.5 rounded-xl border border-economy/15 bg-card p-3 shadow-xs dark:border-white/10 dark:bg-background/70">
             <Lightbulb className="mt-0.5 h-4 w-4 shrink-0 text-cost" />
             <div>
               <p className="font-semibold text-foreground">Impacto no custo</p>
