@@ -1,36 +1,80 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Quanto Fica
 
-## Getting Started
+> **Transparência real em serviços financeiros.** Compare **SAC** e **PRICE**, enxergue juros compostos, seguros (MIP/DFI), taxas e o **Custo Efetivo Total (CET)** antes de assinar o contrato.
 
-First, run the development server:
+---
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+## Por que este projeto existe
+
+Contratos financeiros costumam esconder o custo real por trás de parcelas aparentemente baixas. O **Quanto Fica** nasce com foco em **educação e transparência financeira**, começando pelo **Financiamento Imobiliário** e estruturado para expandir para **Consórcio**, **Financiamento de Veículos**, **Cartão de Crédito** e **Câmbio Internacional**.
+
+---
+
+## Principais Funcionalidades (MVP)
+
+- **Acesso imediato sem login:** simule e compare SAC vs. PRICE em tempo real assim que abrir a página.
+- **Progressive Disclosure (Modo Enxuto → Análise Completa):**
+  - **Modo Enxuto:** 4 campos essenciais (Valor do imóvel, Entrada, Prazo, Taxa de juros) e comparativo direto de parcelas, juros totais e economia.
+  - **Análise Completa:** inclui seguros **MIP** e **DFI**, taxa de administração, **amortização extraordinária** (redução de prazo ou redução de parcela), cálculo de **CET via TIR**, gráficos interativos e tabela paginada mês a mês.
+- **URL Compartilhável:** toda simulação gera uma query string validada com Zod para compartilhar cenários com um clique.
+- **Persistência Opcional (`/saved`):** autenticação via **Better Auth** e histórico salvo em **PostgreSQL (Neon)** com **Drizzle ORM**.
+
+---
+
+## Stack Tecnológica
+
+| Camada | Tecnologia |
+| :--- | :--- |
+| Linguagem | TypeScript (`strict: true`) |
+| Framework | Next.js (App Router) |
+| Precisão Numérica | `decimal.js` (`ROUND_HALF_UP`) |
+| Validação de Contratos | Zod |
+| Estilização & UI | Tailwind CSS v4 + shadcn/ui + Lucide Icons |
+| Gráficos | Recharts |
+| Banco & ORM | PostgreSQL (Neon) + Drizzle ORM |
+| Autenticação | Better Auth |
+| Testes | Vitest |
+
+---
+
+## Arquitetura (Monólito Modular)
+
+```text
+src/
+├── domain/        # Motor financeiro 100% TypeScript puro (zero dependência de React/Next/DB)
+├── application/   # Schemas Zod e casos de uso
+├── infra/         # Drizzle/Neon, Better Auth e codec de URL compartilhável
+├── components/    # Design System (FinTech Editorial) e componentes do simulador
+└── app/           # Rotas Next.js App Router e APIs
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+### Decisões de Arquitetura (ADRs)
+- [ADR 001 — Stack TypeScript e Monólito Modular](docs/adr/001-stack-e-monolito-modular.md)
+- [ADR 002 — Precisão Numérica com `decimal.js`](docs/adr/002-precisao-decimal-motor-financeiro.md)
+- [ADR 003 — Design System e Progressive Disclosure](docs/adr/003-design-system-e-progressive-disclosure.md)
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+---
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Como Rodar Localmente
 
-## Learn More
+```bash
+# 1. Instalar dependências
+npm install
 
-To learn more about Next.js, take a look at the following resources:
+# 2. (Opcional) Configurar banco Neon e autenticação
+cp .env.example .env.local
+# Preencha DATABASE_URL e BETTER_AUTH_SECRET, depois rode:
+npx drizzle-kit push
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+# 3. Iniciar servidor de desenvolvimento
+npm run dev
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+### Comandos de Verificação
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```bash
+npm run typecheck   # Checagem estrita TypeScript
+npm run lint        # ESLint
+npm run test        # Testes unitários do motor financeiro e codec URL (Vitest)
+npm run build       # Build de produção Next.js
+```

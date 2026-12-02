@@ -1,26 +1,155 @@
 @import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+@custom-variant dark (&:is(.dark *));
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-sans);
+  --font-mono: var(--font-mono);
+  --font-heading: var(--font-sans);
+  --color-economy: var(--economy);
+  --color-economy-foreground: var(--economy-foreground);
+  --color-economy-muted: var(--economy-muted);
+  --color-cost: var(--cost);
+  --color-cost-foreground: var(--cost-foreground);
+  --color-cost-muted: var(--cost-muted);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+:root {
+  --background: oklch(0.985 0.003 247);
+  --foreground: oklch(0.16 0.02 255);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.16 0.02 255);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.16 0.02 255);
+  --primary: oklch(0.45 0.16 255);
+  --primary-foreground: oklch(0.985 0 0);
+  --secondary: oklch(0.955 0.008 247);
+  --secondary-foreground: oklch(0.24 0.02 255);
+  --muted: oklch(0.96 0.006 247);
+  --muted-foreground: oklch(0.48 0.02 255);
+  --accent: oklch(0.95 0.015 255);
+  --accent-foreground: oklch(0.24 0.04 255);
+  --destructive: oklch(0.577 0.245 27.325);
+  --border: oklch(0.905 0.008 247);
+  --input: oklch(0.905 0.008 247);
+  --ring: oklch(0.45 0.16 255);
+
+  /* Tokens Semânticos Financeiros */
+  --economy: oklch(0.52 0.15 158);
+  --economy-foreground: oklch(0.99 0 0);
+  --economy-muted: oklch(0.95 0.04 158);
+  --cost: oklch(0.62 0.17 42);
+  --cost-foreground: oklch(0.99 0 0);
+  --cost-muted: oklch(0.96 0.04 42);
+
+  /* Paleta de Gráficos */
+  --chart-1: oklch(0.48 0.17 255); /* SAC / Primária */
+  --chart-2: oklch(0.64 0.17 42);  /* PRICE / Juros */
+  --chart-3: oklch(0.55 0.15 158); /* Economia / Amortização */
+  --chart-4: oklch(0.58 0.18 18);  /* Seguros / Taxas */
+  --chart-5: oklch(0.54 0.03 255); /* Neutro */
+
+  --radius: 0.75rem;
+}
+
+.dark {
+  --background: oklch(0.13 0.015 255);
+  --foreground: oklch(0.96 0.005 247);
+  --card: oklch(0.175 0.015 255);
+  --card-foreground: oklch(0.96 0.005 247);
+  --popover: oklch(0.175 0.015 255);
+  --popover-foreground: oklch(0.96 0.005 247);
+  --primary: oklch(0.66 0.15 252);
+  --primary-foreground: oklch(0.13 0.015 255);
+  --secondary: oklch(0.23 0.015 255);
+  --secondary-foreground: oklch(0.95 0.005 247);
+  --muted: oklch(0.22 0.015 255);
+  --muted-foreground: oklch(0.68 0.015 250);
+  --accent: oklch(0.24 0.025 255);
+  --accent-foreground: oklch(0.95 0.005 247);
+  --destructive: oklch(0.68 0.19 22);
+  --border: oklch(1 0 0 / 10%);
+  --input: oklch(1 0 0 / 14%);
+  --ring: oklch(0.66 0.15 252);
+
+  --economy: oklch(0.68 0.15 158);
+  --economy-foreground: oklch(0.13 0.02 158);
+  --economy-muted: oklch(0.24 0.05 158);
+  --cost: oklch(0.72 0.16 42);
+  --cost-foreground: oklch(0.15 0.02 42);
+  --cost-muted: oklch(0.25 0.05 42);
+
+  --chart-1: oklch(0.68 0.15 252);
+  --chart-2: oklch(0.72 0.16 42);
+  --chart-3: oklch(0.68 0.15 158);
+  --chart-4: oklch(0.7 0.18 18);
+  --chart-5: oklch(0.65 0.02 255);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+  html {
+    @apply font-sans;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+.tabular-nums-finance {
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+.subtle-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+}
+
+.subtle-scrollbar::-webkit-scrollbar {
+  width: 5px;
+}
+
+.subtle-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.subtle-scrollbar::-webkit-scrollbar-thumb {
+  background-color: var(--border);
+  border-radius: 9999px;
+}
+
+.subtle-scrollbar::-webkit-scrollbar-thumb:hover {
+  background-color: var(--muted-foreground);
 }
