@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { desc, eq } from "drizzle-orm";
 import { headers } from "next/headers";
+import { Footer } from "@/components/footer";
 import { Header } from "@/components/header";
 import {
   SavedScenariosClient,
@@ -67,6 +68,7 @@ export default function SavedPage() {
           <SavedContent />
         </Suspense>
       </main>
+      <Footer />
     </div>
   );
 }

@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { Footer } from "@/components/footer";
 import { Header } from "@/components/header";
 import { FinancingSimulator } from "@/components/simulator/financing-simulator";
 import { decodeSimulationFromSearchParams } from "@/infra/url/simulation-codec";
@@ -44,14 +45,17 @@ export default function HomePage({ searchParams }: HomePageProps) {
 
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-10 sm:px-6 sm:py-14">
         <section className="mb-10 space-y-3">
-          <h1 className="text-3xl font-extrabold tracking-tight text-foreground sm:text-4xl">
-            Quanto fica o seu financiamento imobiliário?
+          <p className="text-xs font-bold tracking-[0.12em] text-muted-foreground uppercase">
+            Financiamento Imobiliário
+          </p>
+          <h1 className="text-3xl font-light tracking-tight text-foreground sm:text-4xl">
+            Descubra{" "}
+            <strong className="font-bold">quanto fica</strong> o seu imóvel no
+            SAC e na PRICE
           </h1>
           <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground sm:text-base">
-            Preencha os 4 dados essenciais para comparar{" "}
-            <strong className="text-foreground">SAC</strong> e{" "}
-            <strong className="text-foreground">PRICE</strong> lado a lado, sem
-            poluição visual nem letras miúdas.
+            Preencha os 4 dados essenciais e enxergue o custo real com juros,
+            seguros e taxas antes de assinar o contrato.
           </p>
         </section>
 
@@ -64,10 +68,7 @@ export default function HomePage({ searchParams }: HomePageProps) {
         </Suspense>
       </main>
 
-      <footer className="border-t border-border/60 py-8 text-center text-xs text-muted-foreground">
-        Quanto Fica — Educação e transparência em custos financeiros. Cálculos
-        estimativos para simulação.
-      </footer>
+      <Footer />
     </div>
   );
 }

@@ -32,10 +32,8 @@ function SystemCard({
   return (
     <Card
       className={cn(
-        "relative overflow-hidden rounded-2xl transition-all",
-        isCheaper
-          ? "border-economy/50 shadow-sm ring-1 ring-economy/20"
-          : "border-border/80 shadow-sm",
+        "shadow-creditas hover:shadow-creditas-lg relative overflow-hidden rounded-2xl border-0 transition-all duration-200 hover:-translate-y-0.5",
+        isCheaper ? "ring-2 ring-primary/70" : "",
       )}
     >
       <CardHeader className="p-6 pb-4">
@@ -154,7 +152,7 @@ export function ComparisonCards({
   const { comparison } = result;
 
   return (
-    <div className="space-y-6">
+    <div className="animate-reveal-up space-y-6">
       <div className="flex flex-col justify-between gap-3 rounded-2xl border border-economy/30 bg-economy-muted/50 p-5 sm:flex-row sm:items-center sm:p-6">
         <div className="flex items-start gap-3.5">
           <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-economy text-economy-foreground">

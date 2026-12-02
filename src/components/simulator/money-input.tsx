@@ -56,7 +56,7 @@ export function NumberField({
         htmlFor={id}
         className={cn(
           "block text-sm font-semibold transition-colors",
-          isActive ? "text-primary" : "text-foreground",
+          isActive ? "text-economy" : "text-foreground",
         )}
       >
         {label}
@@ -99,7 +99,7 @@ export function NumberField({
             "tabular-nums-finance h-12 rounded-xl bg-background font-mono text-base transition-all",
             prefix && "pl-11",
             suffix && "pr-16",
-            isActive && "border-primary/60 ring-2 ring-primary/15",
+            isActive && "border-economy/60 ring-2 ring-economy/15",
             error && "border-destructive focus-visible:ring-destructive",
           )}
         />

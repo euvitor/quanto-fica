@@ -311,7 +311,7 @@ export function FinancingSimulator({
   return (
     <div className="space-y-12">
       {/* Split Container: Formulário Vertical (esquerda) + Guia Contextual (direita no desktop) */}
-      <Card className="overflow-hidden rounded-3xl border-border/80 shadow-sm">
+      <Card className="shadow-creditas-lg overflow-hidden rounded-2xl border-0">
         <CardContent className="p-6 sm:p-10">
           <form
             onSubmit={handleSimulate}
@@ -371,8 +371,8 @@ export function FinancingSimulator({
                               }}
                               className={
                                 isSelected
-                                  ? "rounded-full bg-primary/15 px-2.5 py-0.5 text-[11px] font-semibold text-primary transition-colors"
-                                  : "rounded-full bg-muted px-2.5 py-0.5 text-[11px] font-medium text-muted-foreground transition-colors hover:bg-muted/80 hover:text-foreground"
+                                  ? "rounded-full bg-accent px-2.5 py-0.5 text-[11px] font-semibold text-economy transition-all active:scale-95"
+                                  : "rounded-full bg-muted px-2.5 py-0.5 text-[11px] font-medium text-muted-foreground transition-all hover:bg-muted/80 hover:text-foreground active:scale-95"
                               }
                             >
                               {pct}%
@@ -444,7 +444,7 @@ export function FinancingSimulator({
                 <Button
                   type="submit"
                   size="lg"
-                  className="h-12 gap-2 rounded-xl px-6 text-sm font-semibold"
+                  className="h-12 gap-2 rounded-xl px-6 text-sm font-bold shadow-xs transition-all duration-150 hover:brightness-95 active:scale-[0.98]"
                 >
                   Simular financiamento
                   <ArrowRight className="h-4 w-4" />
@@ -504,7 +504,11 @@ export function FinancingSimulator({
 
       {/* Seção de Resultado (só aparece após simular) */}
       {hasSimulated ? (
-        <div ref={resultsRef} id="simulation-results" className="space-y-8 pt-2">
+        <div
+          ref={resultsRef}
+          id="simulation-results"
+          className="animate-reveal-up space-y-8 pt-2"
+        >
           {simulation?.success ? (
             <>
               <div className="flex flex-wrap items-center justify-between gap-4">
@@ -579,8 +583,8 @@ export function FinancingSimulator({
 
               {/* Análise Completa: Ajuste Fino em Split Container, Gráficos e Tabela */}
               {showFullDetails ? (
-                <div className="space-y-8">
-                  <Card className="overflow-hidden rounded-3xl border-border/80 shadow-sm">
+                <div className="animate-reveal-up space-y-8">
+                  <Card className="shadow-creditas-lg overflow-hidden rounded-2xl border-0">
                     <CardContent className="p-6 sm:p-10">
                       <div className="grid items-start gap-8 lg:grid-cols-12 lg:gap-10">
                         <div className="space-y-5 lg:col-span-7">

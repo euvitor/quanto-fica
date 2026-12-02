@@ -123,9 +123,12 @@ export function FieldGuidePanel({
           heightClassName,
         )}
       >
-        <div className="subtle-scrollbar flex h-full flex-col justify-between overflow-y-auto p-6">
+        <div
+          key={`${variant}-default`}
+          className="animate-panel-switch subtle-scrollbar flex h-full flex-col justify-between overflow-y-auto p-6"
+        >
           <div className="space-y-3">
-            <div className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
+            <div className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-accent text-economy">
               <Compass className="h-5 w-5" />
             </div>
             <div className="space-y-2">
@@ -171,11 +174,14 @@ export function FieldGuidePanel({
   return (
     <div
       className={cn(
-        "min-h-[260px] overflow-hidden rounded-2xl border border-primary/25 bg-primary/[0.03] transition-colors",
+        "min-h-[260px] overflow-hidden rounded-2xl border border-economy/20 bg-accent/40 transition-colors",
         heightClassName,
       )}
     >
-      <div className="subtle-scrollbar flex h-full flex-col justify-between overflow-y-auto p-6">
+      <div
+        key={activeField ?? "active"}
+        className="animate-panel-switch subtle-scrollbar flex h-full flex-col justify-between overflow-y-auto p-6"
+      >
         <div className="space-y-2">
           <h3 className="text-lg font-bold tracking-tight text-foreground">
             {guide.title}
