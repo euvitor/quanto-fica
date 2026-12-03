@@ -38,6 +38,10 @@ yarn-error.log*
 .agents/
 .gemini/
 
+# playwright
+/playwright-report/
+/test-results/
+
 # vercel
 .vercel
 

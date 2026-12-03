@@ -34,3 +34,9 @@ jobs:
 
       - name: Production Build
         run: npm run build
+
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: E2E Tests (Playwright)
+        run: npm run test:e2e
