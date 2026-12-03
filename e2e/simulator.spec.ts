@@ -120,4 +120,35 @@ test.describe("Quanto Fica — Fluxo Crítico do Simulador", () => {
       dialog.getByRole("button", { name: "Salvar como novo" }),
     ).toBeVisible();
   });
+
+  test("alterna para Consórcio, simula exemplo e calcula lance embutido", async ({
+    page,
+  }) => {
+    await page.goto("/");
+
+    await page.getByRole("button", { name: "Consórcio", exact: true }).click();
+    await page.getByRole("button", { name: "Testar com exemplo" }).click();
+
+    await expect(page.locator("#consortium-results")).toBeVisible();
+    await expect(page.getByText("Custo Total do Plano")).toBeVisible();
+    await expect(page.getByText("Transparência da Carta")).toBeVisible();
+
+    await page
+      .getByRole("switch", { name: "Análise completa" })
+      .click();
+
+    await page
+      .getByRole("combobox", { name: "Modalidade de lance" })
+      .click();
+    await page.getByRole("option", { name: "Lance embutido" }).click();
+    await page.getByLabel("Percentual do lance").fill("25");
+
+    await expect(page.getByText("Desconto do lance embutido")).toBeVisible();
+
+    await page.getByRole("button", { name: "Salvar cenário" }).click();
+    const dialog = page.getByRole("dialog");
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByText("Carta de crédito")).toBeVisible();
+    await dialog.getByRole("button", { name: "Cancelar" }).click();
+  });
 });

@@ -1,3 +1,4 @@
+import type { ConsortiumSimulationResult } from "@/domain/consortium/types";
 import type { RealEstateComparisonResult } from "@/domain/real-estate/types";
 import { formatBRL, formatPercent } from "@/domain/shared/money";
 
@@ -29,6 +30,27 @@ export function formatSimulationSummaryText(
       `Economia total na tabela *${comparison.cheaperSystem}*: ${formatBRL(comparison.totalSavings)}`,
     );
   }
+
+  if (shareUrl) {
+    lines.push("", `Ver simulação completa: ${shareUrl}`);
+  }
+
+  return lines.join("\n");
+}
+
+export function formatConsortiumSummaryText(
+  result: ConsortiumSimulationResult,
+  shareUrl?: string,
+): string {
+  const lines = [
+    "*Quanto Fica — Simulação de Consórcio*",
+    `Carta de crédito: ${formatBRL(result.creditValue)}`,
+    `Crédito líquido: ${formatBRL(result.netCreditReceived)} (${result.actualTermMonths} meses)`,
+    "",
+    `1ª parcela: ${formatBRL(result.firstInstallment)} → última: ${formatBRL(result.lastInstallment)}`,
+    `Total pago: ${formatBRL(result.totalPaid)}`,
+    `Total em taxas + seguro: ${formatBRL(result.totalCostOverCredit)} (CET ~${formatPercent(result.cetAnnualRate)} a.a.)`,
+  ];
 
   if (shareUrl) {
     lines.push("", `Ver simulação completa: ${shareUrl}`);

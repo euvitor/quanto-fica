@@ -4,6 +4,13 @@ import { useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type {
   InstallmentRow,
@@ -214,18 +221,23 @@ function ScheduleGrid({
             Anterior
           </Button>
 
-          <select
-            aria-label="Ir para o ano"
-            value={safePage}
-            onChange={(e) => setPage(Number(e.target.value))}
-            className="h-8 rounded-md border border-input bg-background px-2 text-xs text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+          <Select
+            value={String(safePage)}
+            onValueChange={(val) => {
+              if (val !== null) setPage(Number(val));
+            }}
           >
-            {Array.from({ length: totalPages }, (_, idx) => (
-              <option key={idx} value={idx}>
-                Ano {idx + 1}
-              </option>
-            ))}
-          </select>
+            <SelectTrigger aria-label="Ir para o ano" size="sm" className="h-8 w-24">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {Array.from({ length: totalPages }, (_, idx) => (
+                <SelectItem key={idx} value={String(idx)}>
+                  Ano {idx + 1}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
 
           <Button
             type="button"

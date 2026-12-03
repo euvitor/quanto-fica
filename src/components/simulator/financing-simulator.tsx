@@ -34,6 +34,13 @@ const AmortizationCharts = dynamic(
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { UndoToast } from "@/components/ui/undo-toast";
 import { formatBRL, formatPercent } from "@/domain/shared/money";
@@ -750,29 +757,38 @@ export function FinancingSimulator({
                               >
                                 Estratégia extra
                               </Label>
-                              <select
-                                id="extraAmortizationMode"
+                              <Select
                                 value={draft.extraAmortizationMode}
-                                onFocus={() =>
-                                  setActiveAdvancedField(
-                                    "extraAmortizationMode",
-                                  )
-                                }
-                                onChange={(e) =>
-                                  updateDraft(
-                                    "extraAmortizationMode",
-                                    e.target.value as
-                                      | "reduce_term"
-                                      | "reduce_installment",
-                                  )
-                                }
-                                className="h-12 w-full rounded-xl border border-input bg-background px-3 text-sm text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                                onValueChange={(val) => {
+                                  if (
+                                    val === "reduce_term" ||
+                                    val === "reduce_installment"
+                                  ) {
+                                    updateDraft("extraAmortizationMode", val);
+                                  }
+                                }}
                               >
-                                <option value="reduce_term">Reduzir prazo</option>
-                                <option value="reduce_installment">
-                                  Reduzir parcela
-                                </option>
-                              </select>
+                                <SelectTrigger
+                                  id="extraAmortizationMode"
+                                  aria-label="Estratégia extra"
+                                  onFocus={() =>
+                                    setActiveAdvancedField(
+                                      "extraAmortizationMode",
+                                    )
+                                  }
+                                  className="h-12! w-full rounded-xl bg-background px-3.5 text-sm"
+                                >
+                                  <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  <SelectItem value="reduce_term">
+                                    Reduzir prazo
+                                  </SelectItem>
+                                  <SelectItem value="reduce_installment">
+                                    Reduzir parcela
+                                  </SelectItem>
+                                </SelectContent>
+                              </Select>
                               {activeAdvancedField ===
                               "extraAmortizationMode" ? (
                                 <p className="rounded-lg bg-primary/[0.04] px-3 py-2 text-xs leading-relaxed text-muted-foreground lg:hidden">

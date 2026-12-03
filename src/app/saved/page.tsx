@@ -9,6 +9,11 @@ import {
 } from "@/components/saved/saved-scenarios-client";
 import { getAuth } from "@/infra/auth/auth";
 import { getDb, isDatabaseConfigured } from "@/infra/db";
+import type {
+  SavedSimulationInput,
+  SavedSimulationProductId,
+  SavedSimulationSummary,
+} from "@/infra/db/schema";
 import { savedSimulations } from "@/infra/db/schema";
 
 interface SavedPageProps {
@@ -55,8 +60,9 @@ async function SavedContent({ searchParams }: SavedPageProps) {
       items = rows.map((row) => ({
         id: row.id,
         title: row.title,
-        inputJson: row.inputJson,
-        summaryJson: row.summaryJson,
+        productId: row.productId as SavedSimulationProductId,
+        inputJson: row.inputJson as SavedSimulationInput,
+        summaryJson: row.summaryJson as SavedSimulationSummary,
         createdAt: row.createdAt.toISOString(),
       }));
     }

@@ -1,10 +1,6 @@
 import { and, desc, eq, sql } from "drizzle-orm";
 import { NextResponse } from "next/server";
-import { runRealEstateSimulation } from "@/application/use-cases/run-simulation";
-import {
-  buildSimulationSummary,
-  simulationPayloadSchema,
-} from "@/application/use-cases/simulation-payload";
+import { parseAndComputeSimulationPayload } from "@/application/use-cases/simulation-payload";
 import { getAuth } from "@/infra/auth/auth";
 import { getDb } from "@/infra/db";
 import { savedSimulations } from "@/infra/db/schema";
@@ -55,15 +51,12 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "JSON inválido." }, { status: 400 });
   }
 
-  const parsed = simulationPayloadSchema.safeParse(rawBody);
+  const parsed = parseAndComputeSimulationPayload(rawBody);
   if (!parsed.success) {
-    return NextResponse.json(
-      { error: parsed.error.issues[0]?.message ?? "Dados inválidos." },
-      { status: 400 },
-    );
+    return NextResponse.json({ error: parsed.error }, { status: 400 });
   }
 
-  const normalizedTitle = parsed.data.title.trim().toLowerCase();
+  const normalizedTitle = parsed.title.trim().toLowerCase();
   const existing = await db
     .select({
       id: savedSimulations.id,
@@ -89,23 +82,15 @@ export async function POST(request: Request) {
     );
   }
 
-  const sim = runRealEstateSimulation(parsed.data.input);
-  if (!sim.success) {
-    return NextResponse.json(
-      { error: "Parâmetros de financiamento inválidos." },
-      { status: 400 },
-    );
-  }
-
   try {
     const [created] = await db
       .insert(savedSimulations)
       .values({
         userId: session.user.id,
-        title: parsed.data.title,
-        productId: "real-estate-financing",
-        inputJson: sim.input,
-        summaryJson: buildSimulationSummary(sim.data),
+        title: parsed.title,
+        productId: parsed.productId,
+        inputJson: parsed.input,
+        summaryJson: parsed.summary,
       })
       .returning();
 
@@ -117,7 +102,7 @@ export async function POST(request: Request) {
         : null;
     if (pgCode === "23505") {
       return NextResponse.json(
-        { error: `Já existe um cenário chamado "${parsed.data.title}".` },
+        { error: `Já existe um cenário chamado "${parsed.title}".` },
         { status: 409 },
       );
     }

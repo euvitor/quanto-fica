@@ -1,11 +1,7 @@
 import { and, eq, ne, sql } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { runRealEstateSimulation } from "@/application/use-cases/run-simulation";
-import {
-  buildSimulationSummary,
-  simulationPayloadSchema,
-} from "@/application/use-cases/simulation-payload";
+import { parseAndComputeSimulationPayload } from "@/application/use-cases/simulation-payload";
 import { getAuth } from "@/infra/auth/auth";
 import { getDb } from "@/infra/db";
 import { savedSimulations } from "@/infra/db/schema";
@@ -31,6 +27,13 @@ export async function PATCH(request: Request, context: RouteContext) {
     return NextResponse.json({ error: "Não autenticado." }, { status: 401 });
   }
 
+  const { id: rawId } = await context.params;
+  const parsedId = uuidSchema.safeParse(rawId);
+  if (!parsedId.success) {
+    return NextResponse.json({ error: "ID inválido." }, { status: 400 });
+  }
+  const id = parsedId.data;
+
   let rawBody: unknown;
   try {
     rawBody = await request.json();
@@ -38,22 +41,12 @@ export async function PATCH(request: Request, context: RouteContext) {
     return NextResponse.json({ error: "JSON inválido." }, { status: 400 });
   }
 
-  const parsed = simulationPayloadSchema.safeParse(rawBody);
+  const parsed = parseAndComputeSimulationPayload(rawBody);
   if (!parsed.success) {
-    return NextResponse.json(
-      { error: parsed.error.issues[0]?.message ?? "Dados inválidos." },
-      { status: 400 },
-    );
+    return NextResponse.json({ error: parsed.error }, { status: 400 });
   }
 
-  const { id: rawId } = await context.params;
-  const parsedId = uuidSchema.safeParse(rawId);
-  if (!parsedId.success) {
-    return NextResponse.json({ error: "ID inválido." }, { status: 400 });
-  }
-  const id = parsedId.data;
-  const normalizedTitle = parsed.data.title.trim().toLowerCase();
-
+  const normalizedTitle = parsed.title.trim().toLowerCase();
   const conflict = await db
     .select({ id: savedSimulations.id, title: savedSimulations.title })
     .from(savedSimulations)
@@ -77,20 +70,13 @@ export async function PATCH(request: Request, context: RouteContext) {
     );
   }
 
-  const sim = runRealEstateSimulation(parsed.data.input);
-  if (!sim.success) {
-    return NextResponse.json(
-      { error: "Parâmetros de financiamento inválidos." },
-      { status: 400 },
-    );
-  }
-
   const [updated] = await db
     .update(savedSimulations)
     .set({
-      title: parsed.data.title,
-      inputJson: sim.input,
-      summaryJson: buildSimulationSummary(sim.data),
+      title: parsed.title,
+      productId: parsed.productId,
+      inputJson: parsed.input,
+      summaryJson: parsed.summary,
       updatedAt: new Date(),
     })
     .where(
@@ -132,6 +118,7 @@ export async function DELETE(request: Request, context: RouteContext) {
     return NextResponse.json({ error: "ID inválido." }, { status: 400 });
   }
   const id = parsedId.data;
+
   const deleted = await db
     .delete(savedSimulations)
     .where(

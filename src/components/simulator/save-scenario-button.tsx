@@ -11,6 +11,7 @@ import {
   Loader2,
   LogIn,
 } from "lucide-react";
+import type { ConsortiumInputDTO } from "@/application/schemas/consortium.schema";
 import type { RealEstateInputDTO } from "@/application/schemas/real-estate.schema";
 import { Button } from "@/components/ui/button";
 import {
@@ -25,6 +26,10 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { formatBRL, formatPercent } from "@/domain/shared/money";
 import { authClient } from "@/infra/auth/auth-client";
+import type {
+  SavedSimulationInput,
+  SavedSimulationProductId,
+} from "@/infra/db/schema";
 
 export interface EditingScenarioInfo {
   id: string;
@@ -32,7 +37,8 @@ export interface EditingScenarioInfo {
 }
 
 interface SaveScenarioButtonProps {
-  input: RealEstateInputDTO;
+  productId?: SavedSimulationProductId;
+  input: SavedSimulationInput;
   disabled?: boolean;
   editingScenario?: EditingScenarioInfo | null;
   onScenarioSaved?: (saved: EditingScenarioInfo) => void;
@@ -51,12 +57,21 @@ interface ConflictInfo {
   existingTitle: string;
 }
 
-function buildDefaultTitle(input: RealEstateInputDTO): string {
-  const years = Math.round(input.termMonths / 12);
-  return `Imóvel R$ ${(input.propertyValue / 1000).toFixed(0)}k — ${years} anos`;
+function buildDefaultTitle(
+  productId: SavedSimulationProductId,
+  input: SavedSimulationInput,
+): string {
+  if (productId === "real-estate-consortium") {
+    const c = input as ConsortiumInputDTO;
+    return `Consórcio R$ ${(c.creditValue / 1000).toFixed(0)}k — ${c.termMonths}m`;
+  }
+  const f = input as RealEstateInputDTO;
+  const years = Math.round(f.termMonths / 12);
+  return `Imóvel R$ ${(f.propertyValue / 1000).toFixed(0)}k — ${years} anos`;
 }
 
 export function SaveScenarioButton({
+  productId = "real-estate-financing",
   input,
   disabled,
   editingScenario = null,
@@ -65,7 +80,9 @@ export function SaveScenarioButton({
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [title, setTitle] = useState(() =>
-    editingScenario ? editingScenario.title : buildDefaultTitle(input),
+    editingScenario
+      ? editingScenario.title
+      : buildDefaultTitle(productId, input),
   );
   const [titleError, setTitleError] = useState<string | null>(null);
   const [status, setStatus] = useState<ModalStatus>("editing");
@@ -73,10 +90,12 @@ export function SaveScenarioButton({
   const [conflict, setConflict] = useState<ConflictInfo | null>(null);
   const [savedLabel, setSavedLabel] = useState("");
 
-  // Fecha o modal se a aba perder e recuperar visibilidade após autenticação externa
   useEffect(() => {
     const handleVisibility = () => {
-      if (document.visibilityState === "visible" && status === "unauthenticated") {
+      if (
+        document.visibilityState === "visible" &&
+        status === "unauthenticated"
+      ) {
         void authClient.getSession().then((res) => {
           if (res.data?.user) {
             setStatus("editing");
@@ -91,7 +110,9 @@ export function SaveScenarioButton({
 
   const handleOpenModal = async () => {
     setTitle(
-      editingScenario ? editingScenario.title : buildDefaultTitle(input),
+      editingScenario
+        ? editingScenario.title
+        : buildDefaultTitle(productId, input),
     );
     setTitleError(null);
     setServerError(null);
@@ -99,14 +120,13 @@ export function SaveScenarioButton({
     setStatus("editing");
     setOpen(true);
 
-    // Revalida sessão em background para nunca manter estado preso de deslogado
     try {
       const sessionRes = await authClient.getSession();
       if (sessionRes.data?.user) {
         setStatus((curr) => (curr === "unauthenticated" ? "editing" : curr));
       }
     } catch {
-      // Silencioso: se falhar, o próprio POST/PATCH trata 401
+      // Silencioso: POST/PATCH trata 401
     }
   };
 
@@ -137,7 +157,7 @@ export function SaveScenarioButton({
       const res = await fetch(url, {
         method,
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ title: trimmed, input }),
+        body: JSON.stringify({ title: trimmed, productId, input }),
       });
 
       if (res.status === 401) {
@@ -200,6 +220,10 @@ export function SaveScenarioButton({
     router.push("/saved");
   };
 
+  const isConsortium = productId === "real-estate-consortium";
+  const consortiumInput = isConsortium ? (input as ConsortiumInputDTO) : null;
+  const financingInput = !isConsortium ? (input as RealEstateInputDTO) : null;
+
   return (
     <>
       <Button
@@ -221,7 +245,9 @@ export function SaveScenarioButton({
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-lg font-bold">
               <Bookmark className="h-4 w-4 text-economy" />
-              {editingScenario ? "Atualizar ou salvar cópia" : "Salvar simulação"}
+              {editingScenario
+                ? "Atualizar ou salvar cópia"
+                : "Salvar simulação"}
             </DialogTitle>
             <DialogDescription>
               {editingScenario
@@ -230,33 +256,61 @@ export function SaveScenarioButton({
             </DialogDescription>
           </DialogHeader>
 
-          {/* Resumo compacto do cenário */}
-          <div className="grid grid-cols-2 gap-2.5 rounded-xl bg-muted/55 p-3.5 text-xs">
-            <div>
-              <span className="text-muted-foreground">Imóvel</span>
-              <p className="tabular-nums-finance font-mono font-semibold text-foreground">
-                {formatBRL(input.propertyValue)}
-              </p>
+          {isConsortium && consortiumInput ? (
+            <div className="grid grid-cols-2 gap-2.5 rounded-xl bg-muted/55 p-3.5 text-xs">
+              <div>
+                <span className="text-muted-foreground">Carta de crédito</span>
+                <p className="tabular-nums-finance font-mono font-semibold text-foreground">
+                  {formatBRL(consortiumInput.creditValue)}
+                </p>
+              </div>
+              <div>
+                <span className="text-muted-foreground">Prazo</span>
+                <p className="tabular-nums-finance font-mono font-semibold text-foreground">
+                  {consortiumInput.termMonths} meses
+                </p>
+              </div>
+              <div>
+                <span className="text-muted-foreground">Taxa de adm.</span>
+                <p className="tabular-nums-finance font-mono font-semibold text-foreground">
+                  {formatPercent(consortiumInput.adminFeePercent)} total
+                </p>
+              </div>
+              <div>
+                <span className="text-muted-foreground">Fundo de reserva</span>
+                <p className="tabular-nums-finance font-mono font-semibold text-foreground">
+                  {formatPercent(consortiumInput.reserveFundPercent)} total
+                </p>
+              </div>
             </div>
-            <div>
-              <span className="text-muted-foreground">Entrada</span>
-              <p className="tabular-nums-finance font-mono font-semibold text-foreground">
-                {formatBRL(input.downPayment)}
-              </p>
+          ) : financingInput ? (
+            <div className="grid grid-cols-2 gap-2.5 rounded-xl bg-muted/55 p-3.5 text-xs">
+              <div>
+                <span className="text-muted-foreground">Imóvel</span>
+                <p className="tabular-nums-finance font-mono font-semibold text-foreground">
+                  {formatBRL(financingInput.propertyValue)}
+                </p>
+              </div>
+              <div>
+                <span className="text-muted-foreground">Entrada</span>
+                <p className="tabular-nums-finance font-mono font-semibold text-foreground">
+                  {formatBRL(financingInput.downPayment)}
+                </p>
+              </div>
+              <div>
+                <span className="text-muted-foreground">Prazo</span>
+                <p className="tabular-nums-finance font-mono font-semibold text-foreground">
+                  {Math.round(financingInput.termMonths / 12)} anos
+                </p>
+              </div>
+              <div>
+                <span className="text-muted-foreground">Taxa efetiva</span>
+                <p className="tabular-nums-finance font-mono font-semibold text-foreground">
+                  {formatPercent(financingInput.annualInterestRate)} a.a.
+                </p>
+              </div>
             </div>
-            <div>
-              <span className="text-muted-foreground">Prazo</span>
-              <p className="tabular-nums-finance font-mono font-semibold text-foreground">
-                {Math.round(input.termMonths / 12)} anos
-              </p>
-            </div>
-            <div>
-              <span className="text-muted-foreground">Taxa efetiva</span>
-              <p className="tabular-nums-finance font-mono font-semibold text-foreground">
-                {formatPercent(input.annualInterestRate)} a.a.
-              </p>
-            </div>
-          </div>
+          ) : null}
 
           {status === "saved" ? (
             <div className="space-y-4">
@@ -335,7 +389,10 @@ export function SaveScenarioButton({
               className="space-y-4"
             >
               <div className="space-y-2">
-                <Label htmlFor="scenario-title" className="text-sm font-semibold">
+                <Label
+                  htmlFor="scenario-title"
+                  className="text-sm font-semibold"
+                >
                   Nome do cenário
                 </Label>
                 <Input
@@ -351,7 +408,11 @@ export function SaveScenarioButton({
                       setConflict(null);
                     }
                   }}
-                  placeholder="Ex: Apê Centro — Banco X"
+                  placeholder={
+                    isConsortium
+                      ? "Ex: Consórcio Caixa 180m"
+                      : "Ex: Apê Centro — Banco X"
+                  }
                   className="h-11 rounded-xl"
                 />
                 {titleError ? (

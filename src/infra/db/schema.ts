@@ -9,6 +9,7 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
+import type { ConsortiumInputDTO } from "@/application/schemas/consortium.schema";
 import type { RealEstateInputDTO } from "@/application/schemas/real-estate.schema";
 
 /** Tabelas gerenciadas pelo Better Auth */
@@ -62,7 +63,13 @@ export const verification = pgTable("verification", {
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 
-export interface SavedSimulationSummary {
+export type SavedSimulationProductId =
+  | "real-estate-financing"
+  | "real-estate-consortium";
+
+export type SavedSimulationInput = RealEstateInputDTO | ConsortiumInputDTO;
+
+export interface RealEstateSavedSummary {
   financedAmount: number;
   cheaperSystem: "SAC" | "PRICE" | "EQUAL";
   totalSavings: number;
@@ -71,6 +78,19 @@ export interface SavedSimulationSummary {
   sacCetAnnual: number;
   priceCetAnnual: number;
 }
+
+export interface ConsortiumSavedSummary {
+  creditValue: number;
+  netCreditReceived: number;
+  totalPaid: number;
+  totalCostOverCredit: number;
+  cetAnnualRate: number;
+  actualTermMonths: number;
+}
+
+export type SavedSimulationSummary =
+  | RealEstateSavedSummary
+  | ConsortiumSavedSummary;
 
 /** Simulações salvas pelo usuário (extensível por productId) */
 export const savedSimulations = pgTable(
@@ -81,8 +101,11 @@ export const savedSimulations = pgTable(
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
     title: text("title").notNull(),
-    productId: text("product_id").notNull().default("real-estate-financing"),
-    inputJson: jsonb("input_json").$type<RealEstateInputDTO>().notNull(),
+    productId: text("product_id")
+      .$type<SavedSimulationProductId>()
+      .notNull()
+      .default("real-estate-financing"),
+    inputJson: jsonb("input_json").$type<SavedSimulationInput>().notNull(),
     summaryJson: jsonb("summary_json").$type<SavedSimulationSummary>().notNull(),
     createdAt: timestamp("created_at").notNull().defaultNow(),
     updatedAt: timestamp("updated_at").notNull().defaultNow(),

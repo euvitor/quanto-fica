@@ -10,6 +10,7 @@ import {
   LogOut,
   Trash2,
 } from "lucide-react";
+import type { ConsortiumInputDTO } from "@/application/schemas/consortium.schema";
 import type { RealEstateInputDTO } from "@/application/schemas/real-estate.schema";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -19,14 +20,22 @@ import { Label } from "@/components/ui/label";
 import { UndoToast } from "@/components/ui/undo-toast";
 import { formatBRL, formatPercent } from "@/domain/shared/money";
 import { authClient } from "@/infra/auth/auth-client";
-import type { SavedSimulationSummary } from "@/infra/db/schema";
+import type {
+  ConsortiumSavedSummary,
+  RealEstateSavedSummary,
+  SavedSimulationInput,
+  SavedSimulationProductId,
+  SavedSimulationSummary,
+} from "@/infra/db/schema";
+import { encodeConsortiumToSearchParams } from "@/infra/url/consortium-codec";
 import { encodeSimulationToSearchParams } from "@/infra/url/simulation-codec";
 import { cn } from "@/lib/utils";
 
 export interface SavedSimulationItem {
   id: string;
   title: string;
-  inputJson: RealEstateInputDTO;
+  productId: SavedSimulationProductId;
+  inputJson: SavedSimulationInput;
   summaryJson: SavedSimulationSummary;
   createdAt: string;
 }
@@ -351,10 +360,33 @@ export function SavedScenariosClient({
       ) : (
         <div className="grid gap-4 md:grid-cols-2">
           {items.map((item, idx) => {
-            const params = encodeSimulationToSearchParams(item.inputJson, true);
+            const isConsortium = item.productId === "real-estate-consortium";
+
+            const params = isConsortium
+              ? encodeConsortiumToSearchParams(
+                  item.inputJson as ConsortiumInputDTO,
+                  true,
+                )
+              : encodeSimulationToSearchParams(
+                  item.inputJson as RealEstateInputDTO,
+                  true,
+                );
             params.set("savedId", item.id);
             params.set("savedTitle", item.title);
             const reopenHref = `/?${params.toString()}`;
+
+            const consortiumInput = isConsortium
+              ? (item.inputJson as ConsortiumInputDTO)
+              : null;
+            const consortiumSummary = isConsortium
+              ? (item.summaryJson as ConsortiumSavedSummary)
+              : null;
+            const realEstateInput = !isConsortium
+              ? (item.inputJson as RealEstateInputDTO)
+              : null;
+            const realEstateSummary = !isConsortium
+              ? (item.summaryJson as RealEstateSavedSummary)
+              : null;
 
             return (
               <Card key={item.id} className="shadow-creditas border-0">
@@ -364,35 +396,67 @@ export function SavedScenariosClient({
                       {item.title}
                     </CardTitle>
                     <p className="tabular-nums-finance mt-0.5 font-mono text-xs text-muted-foreground">
-                      Imóvel {formatBRL(item.inputJson.propertyValue)} •{" "}
-                      {Math.round(item.inputJson.termMonths / 12)} anos
+                      {isConsortium && consortiumInput
+                        ? `Carta ${formatBRL(consortiumInput.creditValue)} • ${consortiumInput.termMonths} meses`
+                        : realEstateInput
+                          ? `Imóvel ${formatBRL(realEstateInput.propertyValue)} • ${Math.round(realEstateInput.termMonths / 12)} anos`
+                          : ""}
                     </p>
                   </div>
                   <Badge variant="secondary" className="text-[11px]">
-                    Melhor: {item.summaryJson.cheaperSystem}
+                    {isConsortium
+                      ? "Consórcio"
+                      : `Melhor: ${realEstateSummary?.cheaperSystem ?? "SAC"}`}
                   </Badge>
                 </CardHeader>
                 <CardContent className="space-y-3 text-xs">
-                  <div className="grid grid-cols-2 gap-2 rounded-lg bg-muted/50 p-3">
-                    <div>
-                      <span className="text-muted-foreground">Total SAC</span>
-                      <p className="tabular-nums-finance font-mono font-semibold text-foreground">
-                        {formatBRL(item.summaryJson.sacTotalPaid)}
-                      </p>
-                      <span className="text-[11px] text-muted-foreground">
-                        CET {formatPercent(item.summaryJson.sacCetAnnual)}
-                      </span>
+                  {isConsortium && consortiumSummary ? (
+                    <div className="grid grid-cols-2 gap-2 rounded-lg bg-muted/50 p-3">
+                      <div>
+                        <span className="text-muted-foreground">Total pago</span>
+                        <p className="tabular-nums-finance font-mono font-semibold text-foreground">
+                          {formatBRL(consortiumSummary.totalPaid)}
+                        </p>
+                        <span className="text-[11px] text-muted-foreground">
+                          CET ~{formatPercent(consortiumSummary.cetAnnualRate)}
+                        </span>
+                      </div>
+                      <div>
+                        <span className="text-muted-foreground">
+                          Crédito líquido
+                        </span>
+                        <p className="tabular-nums-finance font-mono font-semibold text-economy">
+                          {formatBRL(consortiumSummary.netCreditReceived)}
+                        </p>
+                        <span className="text-[11px] text-muted-foreground">
+                          Taxas: {formatBRL(consortiumSummary.totalCostOverCredit)}
+                        </span>
+                      </div>
                     </div>
-                    <div>
-                      <span className="text-muted-foreground">Total PRICE</span>
-                      <p className="tabular-nums-finance font-mono font-semibold text-foreground">
-                        {formatBRL(item.summaryJson.priceTotalPaid)}
-                      </p>
-                      <span className="text-[11px] text-muted-foreground">
-                        CET {formatPercent(item.summaryJson.priceCetAnnual)}
-                      </span>
+                  ) : realEstateSummary ? (
+                    <div className="grid grid-cols-2 gap-2 rounded-lg bg-muted/50 p-3">
+                      <div>
+                        <span className="text-muted-foreground">Total SAC</span>
+                        <p className="tabular-nums-finance font-mono font-semibold text-foreground">
+                          {formatBRL(realEstateSummary.sacTotalPaid)}
+                        </p>
+                        <span className="text-[11px] text-muted-foreground">
+                          CET {formatPercent(realEstateSummary.sacCetAnnual)}
+                        </span>
+                      </div>
+                      <div>
+                        <span className="text-muted-foreground">
+                          Total PRICE
+                        </span>
+                        <p className="tabular-nums-finance font-mono font-semibold text-foreground">
+                          {formatBRL(realEstateSummary.priceTotalPaid)}
+                        </p>
+                        <span className="text-[11px] text-muted-foreground">
+                          CET {formatPercent(realEstateSummary.priceCetAnnual)}
+                        </span>
+                      </div>
                     </div>
-                  </div>
+                  ) : null}
 
                   <div className="flex items-center justify-between pt-1">
                     <Link
