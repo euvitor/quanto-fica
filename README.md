@@ -2,6 +2,8 @@
 
 > **Transparência real em serviços financeiros.** Compare **SAC** e **PRICE**, enxergue juros compostos, seguros (MIP/DFI), taxas e o **Custo Efetivo Total (CET)** antes de assinar o contrato.
 
+**Acesse em produção:** [quantofica.euvitor.dev](https://quantofica.euvitor.dev)
+
 ---
 
 ## Por que este projeto existe
@@ -33,7 +35,7 @@ Contratos financeiros costumam esconder o custo real por trás de parcelas apare
 | Gráficos | Recharts |
 | Banco & ORM | PostgreSQL (Neon) + Drizzle ORM |
 | Autenticação | Better Auth |
-| Testes | Vitest |
+| Testes | Vitest + Playwright (E2E) |
 
 ---
 
@@ -77,4 +79,5 @@ npm run typecheck   # Checagem estrita TypeScript
 npm run lint        # ESLint
 npm run test        # Testes unitários do motor financeiro e codec URL (Vitest)
 npm run build       # Build de produção Next.js
+npm run test:e2e    # Testes End-to-End no navegador (Playwright)
 ```
