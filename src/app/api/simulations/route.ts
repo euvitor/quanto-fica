@@ -97,16 +97,30 @@ export async function POST(request: Request) {
     );
   }
 
-  const [created] = await db
-    .insert(savedSimulations)
-    .values({
-      userId: session.user.id,
-      title: parsed.data.title,
-      productId: "real-estate-financing",
-      inputJson: sim.input,
-      summaryJson: buildSimulationSummary(sim.data),
-    })
-    .returning();
+  try {
+    const [created] = await db
+      .insert(savedSimulations)
+      .values({
+        userId: session.user.id,
+        title: parsed.data.title,
+        productId: "real-estate-financing",
+        inputJson: sim.input,
+        summaryJson: buildSimulationSummary(sim.data),
+      })
+      .returning();
 
-  return NextResponse.json({ item: created }, { status: 201 });
+    return NextResponse.json({ item: created }, { status: 201 });
+  } catch (err) {
+    const pgCode =
+      typeof err === "object" && err !== null && "code" in err
+        ? String((err as { code?: unknown }).code)
+        : null;
+    if (pgCode === "23505") {
+      return NextResponse.json(
+        { error: `Já existe um cenário chamado "${parsed.data.title}".` },
+        { status: 409 },
+      );
+    }
+    throw err;
+  }
 }

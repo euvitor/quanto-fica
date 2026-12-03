@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import {
   ArrowRight,
   Check,
@@ -16,8 +17,20 @@ import {
   type RealEstateInputDTO,
 } from "@/application/schemas/real-estate.schema";
 import { runRealEstateSimulation } from "@/application/use-cases/run-simulation";
-import { AmortizationCharts } from "@/components/charts/amortization-charts";
 import { Badge } from "@/components/ui/badge";
+
+const AmortizationCharts = dynamic(
+  () =>
+    import("@/components/charts/amortization-charts").then(
+      (mod) => mod.AmortizationCharts,
+    ),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="h-80 animate-pulse rounded-2xl border border-border/60 bg-muted/40" />
+    ),
+  },
+);
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";

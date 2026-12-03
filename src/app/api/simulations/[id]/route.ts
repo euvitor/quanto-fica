@@ -1,5 +1,6 @@
 import { and, eq, ne, sql } from "drizzle-orm";
 import { NextResponse } from "next/server";
+import { z } from "zod";
 import { runRealEstateSimulation } from "@/application/use-cases/run-simulation";
 import {
   buildSimulationSummary,
@@ -12,6 +13,8 @@ import { savedSimulations } from "@/infra/db/schema";
 interface RouteContext {
   params: Promise<{ id: string }>;
 }
+
+const uuidSchema = z.string().uuid();
 
 export async function PATCH(request: Request, context: RouteContext) {
   const db = getDb();
@@ -43,7 +46,12 @@ export async function PATCH(request: Request, context: RouteContext) {
     );
   }
 
-  const { id } = await context.params;
+  const { id: rawId } = await context.params;
+  const parsedId = uuidSchema.safeParse(rawId);
+  if (!parsedId.success) {
+    return NextResponse.json({ error: "ID inválido." }, { status: 400 });
+  }
+  const id = parsedId.data;
   const normalizedTitle = parsed.data.title.trim().toLowerCase();
 
   const conflict = await db
@@ -118,7 +126,12 @@ export async function DELETE(request: Request, context: RouteContext) {
     return NextResponse.json({ error: "Não autenticado." }, { status: 401 });
   }
 
-  const { id } = await context.params;
+  const { id: rawId } = await context.params;
+  const parsedId = uuidSchema.safeParse(rawId);
+  if (!parsedId.success) {
+    return NextResponse.json({ error: "ID inválido." }, { status: 400 });
+  }
+  const id = parsedId.data;
   const deleted = await db
     .delete(savedSimulations)
     .where(

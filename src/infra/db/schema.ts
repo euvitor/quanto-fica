@@ -1,9 +1,12 @@
+import { sql } from "drizzle-orm";
 import {
   boolean,
+  index,
   jsonb,
   pgTable,
   text,
   timestamp,
+  uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
 import type { RealEstateInputDTO } from "@/application/schemas/real-estate.schema";
@@ -70,15 +73,28 @@ export interface SavedSimulationSummary {
 }
 
 /** Simulações salvas pelo usuário (extensível por productId) */
-export const savedSimulations = pgTable("saved_simulations", {
-  id: uuid("id").defaultRandom().primaryKey(),
-  userId: text("user_id")
-    .notNull()
-    .references(() => user.id, { onDelete: "cascade" }),
-  title: text("title").notNull(),
-  productId: text("product_id").notNull().default("real-estate-financing"),
-  inputJson: jsonb("input_json").$type<RealEstateInputDTO>().notNull(),
-  summaryJson: jsonb("summary_json").$type<SavedSimulationSummary>().notNull(),
-  createdAt: timestamp("created_at").notNull().defaultNow(),
-  updatedAt: timestamp("updated_at").notNull().defaultNow(),
-});
+export const savedSimulations = pgTable(
+  "saved_simulations",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    title: text("title").notNull(),
+    productId: text("product_id").notNull().default("real-estate-financing"),
+    inputJson: jsonb("input_json").$type<RealEstateInputDTO>().notNull(),
+    summaryJson: jsonb("summary_json").$type<SavedSimulationSummary>().notNull(),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+    updatedAt: timestamp("updated_at").notNull().defaultNow(),
+  },
+  (table) => [
+    index("saved_simulations_user_created_idx").on(
+      table.userId,
+      table.createdAt,
+    ),
+    uniqueIndex("saved_simulations_user_title_uniq").on(
+      table.userId,
+      sql`lower(trim(${table.title}))`,
+    ),
+  ],
+);
