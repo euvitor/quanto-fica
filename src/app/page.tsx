@@ -29,11 +29,24 @@ async function SimulatorWithParams({ searchParams }: HomePageProps) {
   const { input, showFullDetails } =
     decodeSimulationFromSearchParams(resolvedParams);
 
+  const rawSavedId = Array.isArray(resolvedParams.savedId)
+    ? resolvedParams.savedId[0]
+    : resolvedParams.savedId;
+  const rawSavedTitle = Array.isArray(resolvedParams.savedTitle)
+    ? resolvedParams.savedTitle[0]
+    : resolvedParams.savedTitle;
+
+  const initialEditingScenario =
+    rawSavedId && rawSavedTitle
+      ? { id: rawSavedId, title: rawSavedTitle }
+      : null;
+
   return (
     <FinancingSimulator
       initialInput={input}
       initialShowFullDetails={showFullDetails}
       initialHasSimulated={true}
+      initialEditingScenario={initialEditingScenario}
     />
   );
 }

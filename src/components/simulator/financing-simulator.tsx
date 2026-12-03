@@ -10,7 +10,6 @@ import {
   SlidersHorizontal,
   Sparkles,
   TrendingDown,
-  Undo2,
 } from "lucide-react";
 import {
   DEFAULT_REAL_ESTATE_INPUT,
@@ -18,10 +17,12 @@ import {
 } from "@/application/schemas/real-estate.schema";
 import { runRealEstateSimulation } from "@/application/use-cases/run-simulation";
 import { AmortizationCharts } from "@/components/charts/amortization-charts";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
+import { UndoToast } from "@/components/ui/undo-toast";
 import { formatBRL, formatPercent } from "@/domain/shared/money";
 import { encodeSimulationToSearchParams } from "@/infra/url/simulation-codec";
 import { formatSimulationSummaryText } from "@/lib/summary-formatter";
@@ -33,7 +34,10 @@ import {
   getFieldShortHint,
 } from "./field-guide-panel";
 import { NumberField } from "./money-input";
-import { SaveScenarioButton } from "./save-scenario-button";
+import {
+  type EditingScenarioInfo,
+  SaveScenarioButton,
+} from "./save-scenario-button";
 
 interface FormDraft {
   propertyValue: number | null;
@@ -107,12 +111,14 @@ interface FinancingSimulatorProps {
   initialInput?: RealEstateInputDTO | null;
   initialShowFullDetails?: boolean;
   initialHasSimulated?: boolean;
+  initialEditingScenario?: EditingScenarioInfo | null;
 }
 
 export function FinancingSimulator({
   initialInput = null,
   initialShowFullDetails = false,
   initialHasSimulated = false,
+  initialEditingScenario = null,
 }: FinancingSimulatorProps) {
   const [draft, setDraft] = useState<FormDraft>(() =>
     initialInput ? dtoToDraft(initialInput) : EMPTY_DRAFT,
@@ -121,6 +127,8 @@ export function FinancingSimulator({
   const [showFullDetails, setShowFullDetails] = useState(
     initialShowFullDetails,
   );
+  const [editingScenario, setEditingScenario] =
+    useState<EditingScenarioInfo | null>(initialEditingScenario);
   const [activeField, setActiveField] = useState<SimulatorFieldKey | null>(
     null,
   );
@@ -133,6 +141,8 @@ export function FinancingSimulator({
     draft: FormDraft;
     hasSimulated: boolean;
     showFullDetails: boolean;
+    editingScenario: EditingScenarioInfo | null;
+    toastKey: number;
   } | null>(null);
   const undoTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const resultsRef = useRef<HTMLDivElement>(null);
@@ -171,9 +181,13 @@ export function FinancingSimulator({
       simulation.input,
       showFullDetails,
     );
+    if (editingScenario) {
+      params.set("savedId", editingScenario.id);
+      params.set("savedTitle", editingScenario.title);
+    }
     const nextUrl = `${window.location.pathname}?${params.toString()}`;
     window.history.replaceState(null, "", nextUrl);
-  }, [hasSimulated, simulation, showFullDetails]);
+  }, [hasSimulated, simulation, showFullDetails, editingScenario]);
 
   const scrollToResults = () => {
     requestAnimationFrame(() => {
@@ -234,10 +248,17 @@ export function FinancingSimulator({
     if (undoTimerRef.current) {
       clearTimeout(undoTimerRef.current);
     }
-    setUndoSnapshot({ draft, hasSimulated, showFullDetails });
+    setUndoSnapshot({
+      draft,
+      hasSimulated,
+      showFullDetails,
+      editingScenario,
+      toastKey: Date.now(),
+    });
     setDraft(EMPTY_DRAFT);
     setHasSimulated(false);
     setShowFullDetails(false);
+    setEditingScenario(null);
     setActiveField(null);
     setActiveAdvancedField(null);
     setMissingRequired(false);
@@ -259,6 +280,14 @@ export function FinancingSimulator({
     setDraft(undoSnapshot.draft);
     setHasSimulated(undoSnapshot.hasSimulated);
     setShowFullDetails(undoSnapshot.showFullDetails);
+    setEditingScenario(undoSnapshot.editingScenario);
+    setUndoSnapshot(null);
+  };
+
+  const handleDismissUndo = () => {
+    if (undoTimerRef.current) {
+      clearTimeout(undoTimerRef.current);
+    }
     setUndoSnapshot(null);
   };
 
@@ -474,24 +503,6 @@ export function FinancingSimulator({
                   </Button>
                 ) : null}
               </div>
-
-              {undoSnapshot ? (
-                <div className="flex items-center justify-between gap-3 rounded-xl border border-border bg-muted/50 px-4 py-2.5 text-xs">
-                  <span className="text-muted-foreground">
-                    Dados da simulação limpos.
-                  </span>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={handleUndoClear}
-                    className="h-7 gap-1.5 rounded-lg px-2.5 text-xs font-semibold"
-                  >
-                    <Undo2 className="h-3 w-3" />
-                    Desfazer
-                  </Button>
-                </div>
-              ) : null}
             </div>
 
             {/* Coluna Direita: Painel Contextual Dinâmico (visível no desktop) */}
@@ -512,9 +523,16 @@ export function FinancingSimulator({
           {simulation?.success ? (
             <>
               <div className="flex flex-wrap items-center justify-between gap-4">
-                <h2 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">
-                  Resultado do comparativo
-                </h2>
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <h2 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">
+                    Resultado do comparativo
+                  </h2>
+                  {editingScenario ? (
+                    <Badge variant="secondary" className="text-xs font-medium">
+                      Editando: {editingScenario.title}
+                    </Badge>
+                  ) : null}
+                </div>
 
                 <div className="flex flex-wrap items-center gap-2.5">
                   <div className="flex items-center gap-2.5 rounded-xl border border-border bg-card px-3.5 py-2">
@@ -572,7 +590,11 @@ export function FinancingSimulator({
                     )}
                   </Button>
 
-                  <SaveScenarioButton input={simulation.input} />
+                  <SaveScenarioButton
+                    input={simulation.input}
+                    editingScenario={editingScenario}
+                    onScenarioSaved={(saved) => setEditingScenario(saved)}
+                  />
                 </div>
               </div>
 
@@ -774,6 +796,15 @@ export function FinancingSimulator({
           )}
         </div>
       ) : null}
+
+      <UndoToast
+        open={Boolean(undoSnapshot)}
+        toastKey={undoSnapshot?.toastKey ?? 0}
+        message="Dados da simulação limpos."
+        durationMs={6000}
+        onUndo={handleUndoClear}
+        onDismiss={handleDismissUndo}
+      />
     </div>
   );
 }

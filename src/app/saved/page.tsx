@@ -11,7 +11,25 @@ import { getAuth } from "@/infra/auth/auth";
 import { getDb, isDatabaseConfigured } from "@/infra/db";
 import { savedSimulations } from "@/infra/db/schema";
 
-async function SavedContent() {
+interface SavedPageProps {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}
+
+function getSafeReturnTo(
+  params: Record<string, string | string[] | undefined>,
+): string | null {
+  const raw = Array.isArray(params.returnTo)
+    ? params.returnTo[0]
+    : params.returnTo;
+  if (!raw || !raw.startsWith("/") || raw.startsWith("//")) {
+    return null;
+  }
+  return raw;
+}
+
+async function SavedContent({ searchParams }: SavedPageProps) {
+  const resolvedParams = await searchParams;
+  const returnTo = getSafeReturnTo(resolvedParams);
   const dbConfigured = isDatabaseConfigured();
   const db = getDb();
   const auth = getAuth();
@@ -49,11 +67,12 @@ async function SavedContent() {
       dbConfigured={dbConfigured}
       initialUser={currentUser}
       initialItems={items}
+      returnTo={returnTo}
     />
   );
 }
 
-export default function SavedPage() {
+export default function SavedPage({ searchParams }: SavedPageProps) {
   return (
     <div className="flex min-h-screen flex-col bg-background">
       <Header />
@@ -65,7 +84,7 @@ export default function SavedPage() {
             </div>
           }
         >
-          <SavedContent />
+          <SavedContent searchParams={searchParams} />
         </Suspense>
       </main>
       <Footer />

@@ -1,20 +1,13 @@
-import { desc, eq } from "drizzle-orm";
+import { and, desc, eq, sql } from "drizzle-orm";
 import { NextResponse } from "next/server";
-import { z } from "zod";
-import { realEstateInputSchema } from "@/application/schemas/real-estate.schema";
 import { runRealEstateSimulation } from "@/application/use-cases/run-simulation";
+import {
+  buildSimulationSummary,
+  simulationPayloadSchema,
+} from "@/application/use-cases/simulation-payload";
 import { getAuth } from "@/infra/auth/auth";
 import { getDb } from "@/infra/db";
 import { savedSimulations } from "@/infra/db/schema";
-
-const createSimulationBodySchema = z.object({
-  title: z
-    .string()
-    .trim()
-    .min(2, "Informe um título com pelo menos 2 caracteres")
-    .max(80, "Título muito longo"),
-  input: realEstateInputSchema,
-});
 
 export async function GET(request: Request) {
   const db = getDb();
@@ -62,11 +55,37 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "JSON inválido." }, { status: 400 });
   }
 
-  const parsed = createSimulationBodySchema.safeParse(rawBody);
+  const parsed = simulationPayloadSchema.safeParse(rawBody);
   if (!parsed.success) {
     return NextResponse.json(
       { error: parsed.error.issues[0]?.message ?? "Dados inválidos." },
       { status: 400 },
+    );
+  }
+
+  const normalizedTitle = parsed.data.title.trim().toLowerCase();
+  const existing = await db
+    .select({
+      id: savedSimulations.id,
+      title: savedSimulations.title,
+    })
+    .from(savedSimulations)
+    .where(
+      and(
+        eq(savedSimulations.userId, session.user.id),
+        sql`lower(trim(${savedSimulations.title})) = ${normalizedTitle}`,
+      ),
+    )
+    .limit(1);
+
+  if (existing.length > 0) {
+    return NextResponse.json(
+      {
+        error: `Já existe um cenário chamado "${existing[0].title}".`,
+        existingId: existing[0].id,
+        existingTitle: existing[0].title,
+      },
+      { status: 409 },
     );
   }
 
@@ -85,15 +104,7 @@ export async function POST(request: Request) {
       title: parsed.data.title,
       productId: "real-estate-financing",
       inputJson: sim.input,
-      summaryJson: {
-        financedAmount: sim.data.financedAmount,
-        cheaperSystem: sim.data.comparison.cheaperSystem,
-        totalSavings: sim.data.comparison.totalSavings,
-        sacTotalPaid: sim.data.sac.totalPaid,
-        priceTotalPaid: sim.data.price.totalPaid,
-        sacCetAnnual: sim.data.sac.cetAnnualRate,
-        priceCetAnnual: sim.data.price.cetAnnualRate,
-      },
+      summaryJson: buildSimulationSummary(sim.data),
     })
     .returning();
 

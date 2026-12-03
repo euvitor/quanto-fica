@@ -80,4 +80,44 @@ test.describe("Quanto Fica — Fluxo Crítico do Simulador", () => {
     expect(response?.status()).toBeLessThan(500);
     await expect(page.getByText("Quanto Fica").first()).toBeVisible();
   });
+
+  test("abre o modal customizado ao clicar em Salvar cenário", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    await page.getByRole("button", { name: "Testar com exemplo" }).click();
+    await expect(page.locator("#simulation-results")).toBeVisible();
+
+    await page.getByRole("button", { name: "Salvar cenário" }).click();
+
+    const dialog = page.getByRole("dialog");
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByText("Salvar simulação")).toBeVisible();
+    await expect(dialog.getByLabel("Nome do cenário")).toHaveValue(
+      /Imóvel R\$ 500k/,
+    );
+
+    await dialog.getByRole("button", { name: "Cancelar" }).click();
+    await expect(dialog).toBeHidden();
+  });
+
+  test("exibe badge e opções de atualização ao reabrir cenário para edição", async ({
+    page,
+  }) => {
+    await page.goto(
+      "/?v=500000&e=100000&p=360&j=10.5&full=1&savedId=demo-123&savedTitle=Ap%C3%AA%20Centro",
+    );
+
+    await expect(page.getByText("Editando: Apê Centro")).toBeVisible();
+    await page.getByRole("button", { name: "Salvar alterações" }).click();
+
+    const dialog = page.getByRole("dialog");
+    await expect(dialog).toBeVisible();
+    await expect(
+      dialog.getByRole("button", { name: "Atualizar cenário" }),
+    ).toBeVisible();
+    await expect(
+      dialog.getByRole("button", { name: "Salvar como novo" }),
+    ).toBeVisible();
+  });
 });
