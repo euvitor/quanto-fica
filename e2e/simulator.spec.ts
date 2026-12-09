@@ -151,4 +151,28 @@ test.describe("Quanto Fica — Fluxo Crítico do Simulador", () => {
     await expect(dialog.getByText("Carta de crédito")).toBeVisible();
     await dialog.getByRole("button", { name: "Cancelar" }).click();
   });
+
+  test("atualiza estado do simulador ao navegar pelo menu entre /saved e /", async ({
+    page,
+  }) => {
+    await page.goto(
+      "/?v=500000&e=100000&p=360&j=10.5&full=1&savedId=demo-123&savedTitle=Ap%C3%AA%20Centro",
+    );
+    await expect(page.getByText("Editando: Apê Centro")).toBeVisible();
+
+    await page
+      .getByRole("navigation")
+      .getByRole("link", { name: "Cenários salvos" })
+      .click();
+    await page.waitForURL("**/saved");
+
+    await page
+      .getByRole("navigation")
+      .getByRole("link", { name: "Simulador" })
+      .click();
+    await page.waitForURL("**/");
+
+    await expect(page.getByText("Editando: Apê Centro")).toHaveCount(0);
+    await expect(page.getByLabel("Valor do imóvel")).toHaveValue("");
+  });
 });

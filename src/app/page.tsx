@@ -33,6 +33,7 @@ async function SimulatorWithParams({ searchParams }: HomePageProps) {
     if (!hasConsortiumValues) {
       return (
         <SimulatorHub
+          key="empty-consortium"
           initialProduct="consortium"
           realEstateInitial={{
             input: null,
@@ -51,8 +52,10 @@ async function SimulatorWithParams({ searchParams }: HomePageProps) {
     }
 
     const decoded = decodeConsortiumFromSearchParams(resolvedParams);
+    const consortiumKey = `consortium:${JSON.stringify(decoded.input)}:${decoded.showFullDetails}:${rawSavedId ?? ""}:${rawSavedTitle ?? ""}`;
     return (
       <SimulatorHub
+        key={consortiumKey}
         initialProduct="consortium"
         realEstateInitial={{
           input: null,
@@ -79,6 +82,7 @@ async function SimulatorWithParams({ searchParams }: HomePageProps) {
   if (!hasSharedParams) {
     return (
       <SimulatorHub
+        key="empty-real-estate"
         initialProduct="real-estate"
         realEstateInitial={{
           input: null,
@@ -98,9 +102,11 @@ async function SimulatorWithParams({ searchParams }: HomePageProps) {
 
   const { input, showFullDetails } =
     decodeSimulationFromSearchParams(resolvedParams);
+  const realEstateKey = `real-estate:${JSON.stringify(input)}:${showFullDetails}:${rawSavedId ?? ""}:${rawSavedTitle ?? ""}`;
 
   return (
     <SimulatorHub
+      key={realEstateKey}
       initialProduct="real-estate"
       realEstateInitial={{
         input,
