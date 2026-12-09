@@ -5,6 +5,8 @@ import { parseAndComputeSimulationPayload } from "@/application/use-cases/simula
 import { getAuth } from "@/infra/auth/auth";
 import { getDb } from "@/infra/db";
 import { savedSimulations } from "@/infra/db/schema";
+import { isUniqueViolation } from "@/infra/db/pg-errors";
+import { enforceSimulationsRateLimit } from "@/infra/rate-limit/simulations-limiter";
 
 interface RouteContext {
   params: Promise<{ id: string }>;
@@ -25,6 +27,14 @@ export async function PATCH(request: Request, context: RouteContext) {
   const session = await auth.api.getSession({ headers: request.headers });
   if (!session?.user) {
     return NextResponse.json({ error: "Não autenticado." }, { status: 401 });
+  }
+
+  const rateLimitResponse = enforceSimulationsRateLimit(
+    request,
+    session.user.id,
+  );
+  if (rateLimitResponse) {
+    return rateLimitResponse;
   }
 
   const { id: rawId } = await context.params;
@@ -70,22 +80,33 @@ export async function PATCH(request: Request, context: RouteContext) {
     );
   }
 
-  const [updated] = await db
-    .update(savedSimulations)
-    .set({
-      title: parsed.title,
-      productId: parsed.productId,
-      inputJson: parsed.input,
-      summaryJson: parsed.summary,
-      updatedAt: new Date(),
-    })
-    .where(
-      and(
-        eq(savedSimulations.id, id),
-        eq(savedSimulations.userId, session.user.id),
-      ),
-    )
-    .returning();
+  let updated: (typeof savedSimulations.$inferSelect) | undefined;
+  try {
+    [updated] = await db
+      .update(savedSimulations)
+      .set({
+        title: parsed.title,
+        productId: parsed.productId,
+        inputJson: parsed.input,
+        summaryJson: parsed.summary,
+        updatedAt: new Date(),
+      })
+      .where(
+        and(
+          eq(savedSimulations.id, id),
+          eq(savedSimulations.userId, session.user.id),
+        ),
+      )
+      .returning();
+  } catch (err) {
+    if (isUniqueViolation(err)) {
+      return NextResponse.json(
+        { error: `Já existe outro cenário chamado "${parsed.title}".` },
+        { status: 409 },
+      );
+    }
+    throw err;
+  }
 
   if (!updated) {
     return NextResponse.json(
@@ -110,6 +131,14 @@ export async function DELETE(request: Request, context: RouteContext) {
   const session = await auth.api.getSession({ headers: request.headers });
   if (!session?.user) {
     return NextResponse.json({ error: "Não autenticado." }, { status: 401 });
+  }
+
+  const rateLimitResponse = enforceSimulationsRateLimit(
+    request,
+    session.user.id,
+  );
+  if (rateLimitResponse) {
+    return rateLimitResponse;
   }
 
   const { id: rawId } = await context.params;

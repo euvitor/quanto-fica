@@ -14,10 +14,29 @@ const jetbrainsMono = JetBrains_Mono({
   subsets: ["latin"],
 });
 
+const appUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
+
 export const metadata: Metadata = {
-  title: "Quanto Fica — Transparência Real em Financiamento Imobiliário",
+  metadataBase: new URL(appUrl),
+  title:
+    "Quanto Fica — Transparência Real em Financiamento Imobiliário e Consórcio",
   description:
-    "Compare SAC e PRICE com clareza: descubra juros reais, seguros MIP/DFI, CET e o impacto da amortização extra sem planilhas complicadas.",
+    "Compare SAC, PRICE e Consórcio com clareza: descubra juros reais, seguros MIP/DFI, taxa de administração, CET e o impacto da amortização extra sem planilhas complicadas.",
+  openGraph: {
+    type: "website",
+    locale: "pt_BR",
+    siteName: "Quanto Fica",
+    title:
+      "Quanto Fica — Transparência Real em Financiamento Imobiliário e Consórcio",
+    description:
+      "Compare SAC, PRICE e Consórcio com precisão decimal: juros reais, seguros MIP/DFI, CET e amortização extraordinária.",
+  },
+  twitter: {
+    card: "summary",
+    title: "Quanto Fica — Transparência Real em Serviços Financeiros",
+    description:
+      "Simule Financiamento Imobiliário (SAC vs. PRICE) e Consórcio com cálculo real de CET.",
+  },
 };
 
 const themeInitScript = `

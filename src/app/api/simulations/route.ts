@@ -3,7 +3,9 @@ import { NextResponse } from "next/server";
 import { parseAndComputeSimulationPayload } from "@/application/use-cases/simulation-payload";
 import { getAuth } from "@/infra/auth/auth";
 import { getDb } from "@/infra/db";
+import { isUniqueViolation } from "@/infra/db/pg-errors";
 import { savedSimulations } from "@/infra/db/schema";
+import { enforceSimulationsRateLimit } from "@/infra/rate-limit/simulations-limiter";
 
 export async function GET(request: Request) {
   const db = getDb();
@@ -18,6 +20,14 @@ export async function GET(request: Request) {
   const session = await auth.api.getSession({ headers: request.headers });
   if (!session?.user) {
     return NextResponse.json({ error: "Não autenticado." }, { status: 401 });
+  }
+
+  const rateLimitResponse = enforceSimulationsRateLimit(
+    request,
+    session.user.id,
+  );
+  if (rateLimitResponse) {
+    return rateLimitResponse;
   }
 
   const items = await db
@@ -42,6 +52,14 @@ export async function POST(request: Request) {
   const session = await auth.api.getSession({ headers: request.headers });
   if (!session?.user) {
     return NextResponse.json({ error: "Não autenticado." }, { status: 401 });
+  }
+
+  const rateLimitResponse = enforceSimulationsRateLimit(
+    request,
+    session.user.id,
+  );
+  if (rateLimitResponse) {
+    return rateLimitResponse;
   }
 
   let rawBody: unknown;
@@ -96,11 +114,7 @@ export async function POST(request: Request) {
 
     return NextResponse.json({ item: created }, { status: 201 });
   } catch (err) {
-    const pgCode =
-      typeof err === "object" && err !== null && "code" in err
-        ? String((err as { code?: unknown }).code)
-        : null;
-    if (pgCode === "23505") {
+    if (isUniqueViolation(err)) {
       return NextResponse.json(
         { error: `Já existe um cenário chamado "${parsed.title}".` },
         { status: 409 },

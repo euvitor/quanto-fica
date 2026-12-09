@@ -7,7 +7,13 @@ export default defineConfig({
     include: ["src/**/*.test.ts", "src/**/*.test.tsx"],
     coverage: {
       provider: "v8",
-      include: ["src/domain/**/*.ts", "src/application/**/*.ts", "src/infra/url/**/*.ts"],
+      include: [
+        "src/domain/**/*.ts",
+        "src/application/**/*.ts",
+        "src/infra/url/**/*.ts",
+        "src/infra/rate-limit/**/*.ts",
+        "src/app/api/**/*.ts",
+      ],
       exclude: ["**/*.test.ts", "**/*.d.ts"],
     },
   },
